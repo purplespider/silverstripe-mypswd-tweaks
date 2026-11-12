@@ -27,6 +27,7 @@ While it is possible to disable specific tweaks by removing the individual exten
 -   **MemberTidy:** Hides ofen unused Member fields such as Time & Date format.
 -   **CMSMenuLinks && CustomSiteConfig:** Adds admin customisable CMS links to my custom help guide and analytics
 -   **LoginSessionExtension:** Required for `Recent Active Users` report (see below)
+-   **SchemaSiteConfig:** Only when [dorsetdigital/silverstripe-schema-manager](https://github.com/DorsetDigital/silverstripe-schema-manager) is installed. Adds Business type and Description fields to its Settings > Schema tab and applies them to the site Organization entity. Description falls back to the home page meta description. Edit the type list with `SilverStripe\SiteConfig\SiteConfig.schema_business_types`. Sites without the schema module get no fields or database columns.
 
 ## Extra Extensions
 

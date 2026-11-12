@@ -1,0 +1,10 @@
+---
+Name: sstweaks-schema
+After:
+  - schema-manager
+Only:
+  moduleexists: dorsetdigital/silverstripe-schema-manager
+---
+SilverStripe\SiteConfig\SiteConfig:
+  extensions:
+    - PurpleSpider\SSTweaks\SchemaSiteConfig

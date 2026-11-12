@@ -3,12 +3,15 @@
 namespace PurpleSpider\SSTweaks;
 
 use DorsetDigital\SchemaManager\Model\Schema\OrganisationSchema;
+use SilverStripe\Assets\Image;
 use SilverStripe\CMS\Controllers\RootURLController;
 use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Core\Extension;
 use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\TextareaField;
+use SilverStripe\ORM\DB;
+use SilverStripe\SiteConfig\SiteConfig;
 
 /**
  * SchemaSiteConfig Extension
@@ -19,6 +22,10 @@ use SilverStripe\Forms\TextareaField;
  *
  * Only applied when that module is installed (see _config/schema.yml),
  * so sites without it get no fields, columns or errors.
+ *
+ * Project YAML can supply starting values in `schema_defaults`. They are
+ * applied once, on the first db:build after they are added, and only to
+ * empty fields, so later CMS edits are never overwritten.
  */
 
 class SchemaSiteConfig extends Extension
@@ -26,7 +33,24 @@ class SchemaSiteConfig extends Extension
     private static $db = [
         'SchemaBusinessType' => 'Varchar(100)',
         'SchemaDescription' => 'Text',
+        'SchemaDefaultsApplied' => 'Boolean',
     ];
+
+    /**
+     * Starting values, as SiteConfig field => value, e.g.
+     *
+     *   SilverStripe\SiteConfig\SiteConfig:
+     *     schema_defaults:
+     *       SchemaBusinessType: ProfessionalService
+     *       SchemaOrganisationPhone: '+44 1463 000000'
+     *       SchemaOrganisationSameAs:
+     *         - 'https://www.facebook.com/example'
+     *       SchemaOrganisationLogo: 'themes/app/images/logo.png'
+     *
+     * Lists are joined one per line. SchemaOrganisationLogo is a file path
+     * relative to the project root, imported into assets/schema.
+     */
+    private static $schema_defaults = [];
 
     /**
      * Schema.org types offered in the CMS, as type => label.
@@ -95,5 +119,56 @@ class SchemaSiteConfig extends Extension
         }
 
         return $description !== '' ? $description : null;
+    }
+
+    protected function onRequireDefaultRecords()
+    {
+        $defaults = SiteConfig::config()->get('schema_defaults');
+        if (!$defaults) {
+            return;
+        }
+
+        $config = SiteConfig::current_site_config();
+        if ($config->SchemaDefaultsApplied) {
+            return;
+        }
+
+        foreach ($defaults as $field => $value) {
+            if ($field === 'SchemaOrganisationLogo') {
+                if (!$config->SchemaOrganisationLogoID && ($logo = $this->importSchemaLogo((string) $value))) {
+                    $config->SchemaOrganisationLogoID = $logo->ID;
+                }
+                continue;
+            }
+
+            if (is_array($value)) {
+                $value = implode("\n", $value);
+            }
+
+            if ($config->hasField($field) && trim((string) $config->$field) === '') {
+                $config->$field = $value;
+            }
+        }
+
+        $config->SchemaDefaultsApplied = true;
+        $config->write();
+
+        DB::alteration_message('Schema details applied from schema_defaults', 'created');
+    }
+
+    private function importSchemaLogo(string $path): ?Image
+    {
+        $source = BASE_PATH . '/' . ltrim($path, '/');
+        if ($path === '' || !is_file($source)) {
+            DB::alteration_message("Schema logo not found: $path", 'error');
+            return null;
+        }
+
+        $logo = Image::create();
+        $logo->setFromLocalFile($source, 'schema/' . basename($source));
+        $logo->write();
+        $logo->publishSingle();
+
+        return $logo;
     }
 }

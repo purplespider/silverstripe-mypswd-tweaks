@@ -3,7 +3,6 @@ use SilverStripe\TinyMCE\TinyMCEConfig;
 
 $editor = TinyMCEConfig::get('cms');
 $editor->removeButtons('underline','alignjustify');
-$editor->enablePlugins('hr');
 $editor->insertButtonsAfter('indent','hr');
 $editor->insertButtonsAfter('blocks','styles');
 $editor->removeButtons('blocks');

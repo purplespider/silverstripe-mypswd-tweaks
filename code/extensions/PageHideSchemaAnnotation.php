@@ -19,7 +19,7 @@ use SilverStripe\View\Requirements;
  *   SilverStripe\CMS\Model\SiteTree:
  *     schema_page_annotations: true
  *
- * Annotations already saved on a page are left in the database and still output.
+ * Pages that already have an annotation keep the tab, so it can still be edited or cleared.
  */
 class PageHideSchemaAnnotation extends Extension
 {
@@ -27,7 +27,8 @@ class PageHideSchemaAnnotation extends Extension
 
     protected function updateCMSFields(FieldList $fields)
     {
-        if ($this->owner->config()->get('schema_page_annotations')) {
+        // Keep the tab where an annotation is already saved, so it can still be edited or cleared
+        if ($this->owner->config()->get('schema_page_annotations') || $this->owner->SchemaAnnotationType) {
             return;
         }
 

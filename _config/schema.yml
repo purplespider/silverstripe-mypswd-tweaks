@@ -8,3 +8,6 @@ Only:
 SilverStripe\SiteConfig\SiteConfig:
   extensions:
     - PurpleSpider\SSTweaks\SchemaSiteConfig
+SilverStripe\CMS\Model\SiteTree:
+  extensions:
+    - PurpleSpider\SSTweaks\PageHideSchemaAnnotation
